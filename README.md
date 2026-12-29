@@ -2,13 +2,13 @@
 
 # 🛡 MerchantShield AI
 
-**AI-Powered Transaction Risk Scoring and Investigation Platform**
+**AI Risk Manager: stop the merchant losing money to payment fraud**
 
-*Helps merchants decide which payments a person should check first. It does not declare fraud.*
+*A defense-only detector that ranks payments for human review. It does not declare fraud.*
 
 </div>
 
-Razorpay AI Buildathon, Track 02 submission. Built in Python with pandas, scikit-learn and Streamlit. It includes a scoring engine, a Streamlit application, an architecture explorer built from the repository's own source, a signed webhook receiver, and a case-management store with an audit log.
+Razorpay AI Buildathon, Track: **AI Risk Manager**. MerchantShield AI targets one class of loss, fraudulent card payments. It scores every payment, ranks them within the merchant's review capacity, explains each score, and measures precision and recall on a chronological held-out test set. It also detects fraud spikes on a live feed. Built in Python with pandas, scikit-learn and Streamlit.
 
 > **Prototype notice.** All data is synthetic. The payment gateway, bank checks and account intelligence are simulated. No real bank or payment provider is connected. Scores rank payments for human review. They are not confirmed fraud.
 
@@ -18,10 +18,20 @@ Razorpay AI Buildathon, Track 02 submission. Built in Python with pandas, scikit
 
 ## Overview
 
-A merchant receives thousands of payments a day. A small number are fraudulent, and they look very much like the legitimate ones. Nobody can review every payment by hand, and a review team has limited time. A system that raises an alert on every unusual payment either floods the team or misses real cases.
+AI-enabled fraud is hitting Indian payments while returns and chargebacks quietly eat merchant margin. A merchant receives thousands of payments a day. A small number are fraudulent, and they look very much like the legitimate ones. Nobody can review every payment by hand, and a review team has limited time. A system that raises an alert on every unusual payment either floods the team or misses real cases.
 
 > [!IMPORTANT]
 > MerchantShield AI is built around one rule: the system prioritises, a human decides. It never labels a payment as fraud. It scores every payment, ranks them, explains the factors behind each score, and lets a reviewer work the top of the queue within the review capacity the merchant chooses.
+
+### How it meets the track brief
+
+| Track requirement | How this project responds |
+|---|---|
+| A working detector for one class of loss | A fraud-risk scorer (Logistic Regression) with a fraud-spike detector on the live feed. |
+| Measured precision and recall on a held-out test set | Chronological split: trained on earlier payments, tested on later ones. Precision, recall, F1 and PR-AUC are reported. |
+| Honest metrics including false-positive cost | Reported at the review capacity a team can handle. At 10% capacity, 20 of 48 fraud cases are caught, and about 87% of the reviewed payments are legitimate (precision 13.3%). Each of those is a review hour spent on a good customer. |
+| Defense only | The system only scores, ranks and explains. It never blocks a payment or acts on an account, and a human makes every decision. |
+| Example direction | Fraud-spike detector. |
 
 What this project explores:
 
@@ -29,7 +39,7 @@ What this project explores:
 - **Review capacity.** Risk bands (High / Medium / Low) depend on how many payments the merchant can actually review.
 - **Explainable scores.** Each transaction shows which factors raised or lowered its risk.
 - **Investigation with an audit trail.** Cases, reviewer notes, status changes and actions are stored and logged.
-- **Honest evaluation.** The model is tested on later (chronological) data and compared with a random baseline, and the limits of synthetic data are stated.
+- **Honest evaluation.** The model is tested on later data and compared with a random baseline, and the limits of synthetic data are stated.
 
 ## Key features
 
