@@ -14,7 +14,7 @@ Razorpay AI Buildathon, Track 02 submission. Built in Python with pandas, scikit
 
 ## Table of contents
 
-[Overview](#overview) · [Key features](#key-features) · [Demo video](#demo-video) · [Application walkthrough](#application-walkthrough) · [System architecture](#system-architecture) · [Transaction workflow](#transaction-workflow) · [Internal architecture](#internal-architecture) · [Risk scoring methodology](#risk-scoring-methodology) · [Explainability](#explainability) · [Investigation workflow](#investigation-workflow) · [Gateway ingestion](#gateway-ingestion) · [Fraud spike detection](#fraud-spike-detection) · [Model evaluation](#model-evaluation) · [Installation](#installation) · [Running the application](#running-the-application) · [Running tests](#running-tests) · [Sample dataset](#sample-dataset) · [Security considerations](#security-considerations) · [Limitations](#limitations) · [Future improvements](#future-improvements) · [Project structure](#project-structure)
+[Overview](#overview) · [Key features](#key-features) · [Demo video](#demo-video) · [Application screenshots](#application-screenshots) · [System architecture](#system-architecture) · [Transaction workflow](#transaction-workflow) · [Internal architecture](#internal-architecture) · [Risk scoring methodology](#risk-scoring-methodology) · [Explainability](#explainability) · [Investigation workflow](#investigation-workflow) · [Gateway ingestion](#gateway-ingestion) · [Fraud spike detection](#fraud-spike-detection) · [Model evaluation](#model-evaluation) · [Installation](#installation) · [Running the application](#running-the-application) · [Running tests](#running-tests) · [Sample dataset](#sample-dataset) · [Security considerations](#security-considerations) · [Limitations](#limitations) · [Future improvements](#future-improvements) · [Project structure](#project-structure)
 
 ## Overview
 
@@ -59,9 +59,9 @@ What this project explores:
 
 [![Watch the demo](docs/images/video-thumbnail.png)](VIDEO_LINK_HERE)
 
-## Application walkthrough
+## Application screenshots
 
-Each screenshot shows a feature, the files that implement it, and a short explanation of how they work.
+Each screenshot shows a page of the app, the files that implement it, and a short explanation of how they work.
 
 ### Access and roles
 
