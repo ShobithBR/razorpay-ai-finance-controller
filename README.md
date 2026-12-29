@@ -63,10 +63,14 @@ What this project explores:
 
 | | |
 |---|---|
-| **Dashboard**<br>![Dashboard](docs/images/screenshots/dashboard.png) | **Transaction monitoring**<br>![Transaction monitoring](docs/images/screenshots/monitoring.png) |
-| **AI risk analysis**<br>![AI risk analysis](docs/images/screenshots/risk-analysis.png) | **Investigation centre**<br>![Investigation centre](docs/images/screenshots/investigation.png) |
-| **Fraud spike detection**<br>![Fraud spike detection](docs/images/screenshots/spike.png) | **Model performance**<br>![Model performance](docs/images/screenshots/model.png) |
-| **Gateway feed**<br>![Gateway feed](docs/images/screenshots/gateway.png) | **About & Architecture**<br>![About and Architecture](docs/images/screenshots/about.png) |
+| **Login**<br>![Login](docs/images/screenshots/login.png) | **Create account**<br>![Create account](docs/images/screenshots/create-account.png) |
+| **Overview (admin)**<br>![Overview (admin)](docs/images/screenshots/overview-admin.png) | **Overview (viewer)**<br>![Overview (viewer)](docs/images/screenshots/overview-viewer.png) |
+| **Transaction monitoring**<br>![Transaction monitoring](docs/images/screenshots/monitoring.png) | **AI risk analysis**<br>![AI risk analysis](docs/images/screenshots/risk-analysis.png) |
+| **Fraud spike detection**<br>![Fraud spike detection](docs/images/screenshots/spike.png) | **Gateway feed**<br>![Gateway feed](docs/images/screenshots/gateway.png) |
+| **Live stream demo**<br>![Live stream demo](docs/images/screenshots/live-stream.png) | **Model performance**<br>![Model performance](docs/images/screenshots/model-performance.png) |
+| **Model validation and trust**<br>![Model validation and trust](docs/images/screenshots/model-validation.png) | **Reports**<br>![Reports](docs/images/screenshots/reports.png) |
+| **Settings**<br>![Settings](docs/images/screenshots/settings.png) | **About & Architecture**<br>![About & Architecture](docs/images/screenshots/about.png) |
+| **Code architecture page**<br>![Code architecture page](docs/images/screenshots/code-architecture-page.png) | **System workflow page**<br>![System workflow page](docs/images/screenshots/workflow-page.png) |
 
 ## System architecture
 
