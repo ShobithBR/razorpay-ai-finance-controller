@@ -1,0 +1,225 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+:root{--bg:#0B1220;--panel:#111A2E;--line:#1F2B46;--blue:#3B82F6;--red:#EF4444;--green:#22C55E;--text:#F9FAFB;--muted:#9CA3AF}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Segoe UI",Arial,sans-serif}
+#app{display:flex;flex-direction:column;height:100vh;min-height:__HEIGHT__px;background:var(--bg)}
+#bar{display:flex;gap:6px;flex-wrap:wrap;padding:8px;background:var(--panel);border-bottom:1px solid var(--line);align-items:center}
+button,input[type=text]{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:13px;cursor:pointer;transition:all .2s}
+button:hover{border-color:var(--blue)}
+button.on{background:var(--blue);border-color:var(--blue)}
+input[type=text]{cursor:text;width:190px}
+label.chip{display:inline-flex;gap:4px;align-items:center;font-size:12px;color:var(--muted);padding:3px 8px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+label.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.sp{flex:1}
+#main{flex:1;display:flex;min-height:0}
+#stage{flex:1;position:relative;min-width:0}
+#svg{width:100%;height:100%;display:block;cursor:grab}
+#legend{position:absolute;left:10px;bottom:10px;background:rgba(17,26,46,.92);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--muted);max-width:60%}
+#legend div{display:flex;align-items:center;gap:6px;margin:2px 0}
+#legend i{width:10px;height:10px;display:inline-block;border-radius:50%}
+#hint{position:absolute;right:10px;top:8px;font-size:12px;color:var(--muted)}
+#panel{width:310px;background:var(--panel);border-left:1px solid var(--line);padding:14px;overflow:auto;font-size:13px;animation:fade .3s}
+@keyframes fade{from{opacity:.3;transform:translateX(8px)}to{opacity:1;transform:none}}
+#panel h3{margin:0 0 4px;font-size:18px}
+#panel h4{margin:14px 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#panel p{margin:2px 0;color:#D1D5DB;line-height:1.45}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;margin-right:4px;color:#0B1220}
+.row{display:flex;gap:6px;align-items:center;margin:3px 0}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.link{color:#93C5FD;cursor:pointer;display:block;margin:2px 0}
+.link:hover{text-decoration:underline}
+code{background:#0B1220;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:12px;color:#BFDBFE}
+.ok{color:var(--green)}.warn{color:#F59E0B}
+text{font-family:"Segoe UI",Arial,sans-serif}
+@media(max-width:760px){#main{flex-direction:column}#panel{width:100%;height:42%;border-left:0;border-top:1px solid var(--line)}}
+</style>
+__D3__
+</head><body>
+<div id="app">
+  <div id="bar">
+    <button id="mWorkflow">System Workflow</button>
+    <button id="mCode">Code Architecture</button>
+    <input type="text" id="q" placeholder="Search file or function...">
+    <span id="filters"></span>
+    <button id="fnBtn">All functions: off</button>
+    <span class="sp"></span>
+    <button id="zin">+</button><button id="zout">&minus;</button>
+    <button id="reset">Reset</button><button id="full">Fullscreen</button>
+  </div>
+  <div id="main">
+    <div id="stage"><svg id="svg"></svg><div id="legend"></div><div id="hint">Click a file to expand its functions. Drag nodes. Scroll to zoom.</div></div>
+    <div id="panel"></div>
+  </div>
+</div>
+<script>
+const DATA = __DATA__;
+let mode = "__MODE__";
+const GC = {UI:"#3B82F6",ML:"#EF4444",Data:"#22C55E",Storage:"#A78BFA",Integration:"#F59E0B",Library:"#6B7280",Other:"#94A3B8"};
+const ST = {implemented:"#22C55E",simulated:"#F59E0B",planned:"#6B7280"};
+const LK = {imports:"#3B82F6",calls:"#60A5FA",uses:"#4B5563","reads/writes":"#22C55E",defines:"#1E2A47",flow:"#3B82F6"};
+const svg = d3.select("#svg");
+let g, sim, nodes=[], links=[], nodeSel, linkSel, labelSel, partSel, timer;
+let selected=null, selLink=null, query="", showFn=false, hidden=new Set(["Library"]), expanded=new Set(), posCache={}, kNow=1, W=800, H=600;
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const zoomB = d3.zoom().scaleExtent([0.2,6]).on("zoom", e => { g && g.attr("transform", e.transform); kNow=e.transform.k; updateLabels(); });
+svg.call(zoomB).on("dblclick.zoom", null);
+svg.on("click", e => { if(e.target===svg.node()){ selected=null; selLink=null; panelDefault(); applyHighlight(); }});
+
+function visible(n){ if(hidden.has(n.group)) return false; if(n.kind==="function") return showFn || expanded.has(n.path); return true; }
+function wrap(t){ const w=t.split(" "); if(w.length<3) return [t]; const m=Math.ceil(w.length/2); return [w.slice(0,m).join(" "), w.slice(m).join(" ")]; }
+function lid(l,k){ return typeof l[k]==="object" ? l[k].id : l[k]; }
+
+function build(){
+  if(sim) sim.stop(); if(timer) timer.stop();
+  if(mode==="code") nodes.forEach(n=>{ if(n.x!=null) posCache[n.id]={x:n.x,y:n.y}; });
+  svg.selectAll("*").remove();
+  const r = document.getElementById("stage").getBoundingClientRect(); W=r.width; H=r.height;
+  const d = DATA[mode];
+  nodes = d.nodes.filter(n => mode==="workflow" || visible(n)).map(o=>({...o}));
+  const ids = new Set(nodes.map(n=>n.id));
+  links = d.links.filter(l => ids.has(lid(l,"source")) && ids.has(lid(l,"target"))).map(o=>({...o}));
+  const defs = svg.append("defs");
+  const mk = (id,c) => defs.append("marker").attr("id",id).attr("viewBox","0 -5 10 10").attr("refX",mode==="workflow"?36:14).attr("refY",0).attr("markerWidth",6).attr("markerHeight",6).attr("orient","auto").append("path").attr("d","M0,-5L10,0L0,5").attr("fill",c);
+  Object.entries(LK).forEach(([k,c]) => mk("ar-"+k.replace("/",""), c)); mk("ar-risk","#EF4444");
+  g = svg.append("g");
+  const lg = g.append("g").selectAll("g").data(links).join("g").style("cursor","pointer").on("click",(e,l)=>{ e.stopPropagation(); selLink=l; selected=null; panelLink(l); applyHighlight(); });
+  lg.append("line").attr("class","vis").attr("stroke",l=>l.risk?"#EF4444":LK[l.kind]||"#4B5563").attr("stroke-width",l=>mode==="workflow"?3:(l.kind==="defines"?0.8:Math.min(1.2+l.count*.4,3.5)))
+    .attr("stroke-dasharray",l=>l.kind==="uses"?"4 3":null).attr("marker-end",l=>l.kind==="defines"?null:"url(#ar-"+(l.risk?"risk":l.kind.replace("/",""))+")");
+  lg.append("line").attr("class","hit").attr("stroke","transparent").attr("stroke-width",12);
+  linkSel = lg;
+  const ng = g.append("g").selectAll("g").data(nodes).join("g").style("cursor","pointer")
+    .on("click",(e,n)=>{ e.stopPropagation(); selectNode(n,false); if(mode==="code"&&n.kind==="file"&&!showFn){ expanded.has(n.id)?expanded.delete(n.id):expanded.add(n.id); keepBuild(n.id); } })
+    .call(d3.drag().on("start",(e,n)=>{ if(!e.active) sim.alphaTarget(.3).restart(); n.fx=n.x; n.fy=n.y; })
+      .on("drag",(e,n)=>{ n.fx=e.x; n.fy=e.y; })
+      .on("end",(e,n)=>{ if(!e.active) sim.alphaTarget(0); if(mode==="code"){ n.fx=null; n.fy=null; } }));
+  ng.append("title").text(n => n.kind==="stage" ? n.purpose : `${n.label}\n${n.kind}${n.line?` | ${n.path}:${n.line}`:""}${n.sig?`\n${n.sig}`:""}`);
+  if(mode==="workflow"){
+    ng.append("circle").attr("r",28).attr("fill","#111A2E").attr("stroke",n=>n.color).attr("stroke-width",4);
+    ng.append("text").attr("text-anchor","middle").attr("dy","0.35em").attr("font-size",18).attr("font-weight",700).attr("fill","#F9FAFB").text(n=>n.icon);
+    ng.filter(n=>n.subs.some(s=>s.status!=="implemented")).append("circle").attr("cx",20).attr("cy",-20).attr("r",6).attr("fill","#F59E0B").append("title").text("Contains simulated or planned parts");
+    nodes.forEach(n=>{ n.fx=(n.col+0.5)*W/nodes.length; n.fy=H/2+(n.col%2?70:-70); n.x=n.fx; n.y=n.fy; });
+  } else {
+    ng.append("path").attr("d",n=>{ const t=n.kind==="data"?d3.symbolSquare:n.kind==="lib"?d3.symbolDiamond:d3.symbolCircle;
+      const s=n.kind==="file"?260+Math.min(n.loc,600)*.8:n.kind==="function"?55:n.kind==="data"?220:150; return d3.symbol().type(t).size(s)(); })
+      .attr("fill",n=>GC[n.group]||GC.Other).attr("stroke","#0B1220").attr("stroke-width",1.5);
+  }
+  nodeSel = ng;
+  if(mode==="code") nodes.forEach(n=>{ const c=posCache[n.id]||(n.kind==="function"&&posCache[n.path]); if(c){ n.x=c.x+(n.kind==="function"?(Math.random()-.5)*30:0); n.y=c.y+(n.kind==="function"?(Math.random()-.5)*30:0); } });
+  labelSel = g.append("g").selectAll("text").data(nodes).join("text").attr("pointer-events","none").attr("fill","#E5E7EB").attr("font-size",mode==="workflow"?12:11).attr("text-anchor","middle");
+  if(mode==="workflow"){
+    labelSel.each(function(n){ const t=d3.select(this); wrap(n.label).forEach((ln,i)=>t.append("tspan").attr("x",0).attr("dy",i?14:0).text(ln)); });
+  } else labelSel.text(n=>n.kind==="file"?n.label.split("/").pop():n.label);
+  const pd = mode==="workflow" ? links.flatMap(l=>[0,.5].map(o=>({l,o}))) : [];
+  partSel = g.append("g").selectAll("circle").data(pd).join("circle").attr("r",4).attr("fill",p=>p.l.risk?"#FCA5A5":"#93C5FD").attr("pointer-events","none");
+  sim = d3.forceSimulation(nodes).force("link", d3.forceLink(links).id(d=>d.id).distance(l=>l.kind==="defines"?34:mode==="workflow"?90:l.kind==="calls"?120:150).strength(l=>l.kind==="defines"?.9:.12));
+  if(mode==="code"){
+    const gs=[...new Set(nodes.map(n=>n.group))], R=Math.min(W,H)*0.3, gc={};
+    gs.forEach((k,i)=>{ const a=2*Math.PI*i/gs.length-Math.PI/2; gc[k]={x:W/2+R*1.25*Math.cos(a),y:H/2+R*Math.sin(a)}; });
+    g.insert("g",":first-child").selectAll("text").data(gs).join("text").attr("x",k=>gc[k].x).attr("y",k=>gc[k].y).attr("text-anchor","middle").attr("font-size",34).attr("font-weight",800).attr("fill",k=>GC[k]||GC.Other).attr("opacity",.13).attr("pointer-events","none").text(k=>k);
+    sim.force("charge",d3.forceManyBody().strength(n=>n.kind==="file"?-380:n.kind==="function"?-45:-140))
+       .force("x",d3.forceX(n=>gc[n.group].x).strength(.14)).force("y",d3.forceY(n=>gc[n.group].y).strength(.14))
+       .force("collide",d3.forceCollide(n=>n.kind==="file"?30:n.kind==="function"?11:18));
+    sim.alpha(posCache&&Object.keys(posCache).length?.35:1).restart();
+  }
+  sim.on("tick", tick); tick();
+  if(mode==="workflow") sim.alpha(.05).restart();
+  const t0=Date.now();
+  timer = d3.timer(()=>{ if(!partSel) return; const t=((Date.now()-t0)/3200)%1;
+    partSel.attr("cx",p=>{ const s=p.l.source,e=p.l.target,u=(t+p.o)%1; return s.x+(e.x-s.x)*u; })
+           .attr("cy",p=>{ const s=p.l.source,e=p.l.target,u=(t+p.o)%1; return s.y+(e.y-s.y)*u; })
+           .attr("opacity",p=>linkOn(p.l)?1:.05); });
+  updateLabels(); applyHighlight();
+  document.getElementById("legend").innerHTML = legendHtml();
+}
+function tick(){
+  linkSel.selectAll("line").attr("x1",l=>l.source.x).attr("y1",l=>l.source.y).attr("x2",l=>l.target.x).attr("y2",l=>l.target.y);
+  nodeSel.attr("transform",n=>`translate(${n.x},${n.y})`);
+  labelSel.attr("transform",n=>`translate(${n.x},${n.y+(mode==="workflow"?46:(n.kind==="function"?14:22))})`);
+}
+function neighborSet(id){ const s=new Set([id]); links.forEach(l=>{ if(l.source.id===id) s.add(l.target.id); if(l.target.id===id) s.add(l.source.id); }); return s; }
+function linkOn(l){ if(selected) return l.source.id===selected.id||l.target.id===selected.id; if(selLink) return l===selLink; return true; }
+function matches(){ const q=query.trim().toLowerCase(); if(!q) return null; return new Set(nodes.filter(n=>(n.label+" "+(n.path||"")).toLowerCase().includes(q)).map(n=>n.id)); }
+function applyHighlight(){
+  const keep = selected ? neighborSet(selected.id) : selLink ? new Set([selLink.source.id,selLink.target.id]) : null;
+  const m = matches();
+  const op = n => keep ? (keep.has(n.id)?1:.1) : m ? (m.has(n.id)?1:.12) : 1;
+  nodeSel.transition().duration(200).style("opacity",op);
+  nodeSel.select(mode==="workflow"?"circle":"path").attr("stroke",n=>selected&&n.id===selected.id?"#FFFFFF":(m&&m.has(n.id)?"#FDE047":(mode==="workflow"?n.color:"#0B1220"))).attr("stroke-width",n=>(selected&&n.id===selected.id)||(m&&m.has(n.id))?4:(mode==="workflow"?4:1.5));
+  labelSel.transition().duration(200).style("opacity",op);
+  linkSel.transition().duration(200).style("opacity",l=>(keep||m)?(linkOn(l)&&keep?1:.05):(mode==="code"?.4:.75));
+  updateLabels();
+}
+function updateLabels(){
+  if(!labelSel) return; const keep = selected ? neighborSet(selected.id) : null; const m = matches();
+  labelSel.style("display",n=> n.kind!=="function" ? null : (kNow>1.5 || (keep&&keep.has(n.id)) || (m&&m.has(n.id)) ? null : "none"));
+}
+function selectNode(n,center){
+  selected=n; selLink=null; n.kind==="stage" ? panelStage(n) : panelCode(n); applyHighlight();
+  if(center && n.x!=null) svg.transition().duration(500).call(zoomB.translateTo,n.x,n.y);
+}
+function keepBuild(id){ build(); const n=nodes.find(x=>x.id===id); if(n){ selected=n; n.kind==="stage"?panelStage(n):panelCode(n); applyHighlight(); } }
+function selectById(id){ const n=nodes.find(x=>x.id===id); if(n) selectNode(n,true); }
+window.selectById=selectById;
+const badge=(t,c)=>`<span class="badge" style="background:${c}">${esc(t)}</span>`;
+function panelDefault(){
+  document.getElementById("panel").innerHTML = mode==="workflow"
+   ? `<h3>How a transaction moves</h3><p>Click a stage to see its purpose, input, processing, output and the Python function behind it.</p><h4>Status key</h4>${["implemented","simulated","planned"].map(s=>`<div class="row"><span class="dot" style="background:${ST[s]}"></span>${s}</div>`).join("")}<p style="margin-top:10px">Current version reads historical or uploaded CSV files. Payment verification and account checks are simulated. There is no live gateway connection.</p>`
+   : `<h3>Code architecture</h3><p>Built by scanning the real project files. Click a file or function to see what it calls and what calls it. Click an arrow for the relationship.</p><p>Click a file to open or close its functions. Libraries are hidden by default; tick the Library chip to show them.</p>`;
+}
+function panelStage(n){
+  const refs = n.refs.length ? n.refs.map(r=> r.found ? `<div class="ok">&#10003; <code>${esc(r.path)}:${r.line}</code> &rarr; <code>${esc(r.function)}()</code></div>` : `<div class="warn">&#9888; <code>${esc(r.module)}.${esc(r.function)}()</code> not found in scanned code</div>`).join("") : `<p>Implemented across Streamlit pages in the app.</p>`;
+  document.getElementById("panel").innerHTML = `<h3>${esc(n.icon)}. ${esc(n.label)}</h3>${badge(n.status,ST[n.status])}<p style="margin-top:8px">${esc(n.purpose)}</p>
+  <h4>Input</h4><p>${esc(n.input)}</p><h4>Processing</h4><p>${esc(n.processing)}</p><h4>Output</h4><p>${esc(n.output)}</p>
+  <h4>Sub-processes</h4>${n.subs.map(s=>`<div class="row"><span class="dot" style="background:${ST[s.status]}"></span>${esc(s.name)}<span style="color:#9CA3AF;margin-left:auto;font-size:11px">${s.status}</span></div>`).join("")}
+  <h4>Code</h4>${refs}`;
+}
+function panelCode(n){
+  const out=links.filter(l=>l.source.id===n.id&&l.kind!=="defines"), inc=links.filter(l=>l.target.id===n.id&&l.kind!=="defines");
+  const li=(l,k)=>`<span class="link" onclick="selectById('${esc(l[k].id).replace(/'/g,"\\'")}')">${esc(l[k].label)} <span style="color:#9CA3AF">(${esc(l.kind)}${l.count>1?" x"+l.count:""})</span></span>`;
+  document.getElementById("panel").innerHTML = `<h3>${esc(n.label)}</h3>${badge(n.group,GC[n.group]||GC.Other)}${badge(n.kind,"#CBD5E1")}
+  ${n.path&&n.kind!=="lib"?`<h4>Location</h4><p><code>${esc(n.path)}${n.line?":"+n.line:""}</code></p>`:""}
+  ${n.sig?`<h4>Signature</h4><p><code>${esc(n.sig)}</code></p>`:""}
+  <h4>Responsibility</h4><p>${esc(n.doc)||"No docstring in the code. Add one to describe this component here."}</p>
+  ${n.libs&&n.libs.length?`<h4>Uses libraries</h4><p>${n.libs.map(esc).join(", ")}</p>`:""}
+  <h4>Calls / uses (${out.length})</h4>${out.map(l=>li(l,"target")).join("")||"<p>Nothing</p>"}
+  <h4>Used by (${inc.length})</h4>${inc.map(l=>li(l,"source")).join("")||"<p>Nothing</p>"}`;
+}
+function panelLink(l){
+  document.getElementById("panel").innerHTML = `<h3>${esc(l.source.label)} &rarr; ${esc(l.target.label)}</h3>${badge(l.kind,LK[l.kind]||"#9CA3AF")}
+  <h4>Relationship</h4><p>${l.kind==="flow"?"Data moves from this stage to the next.":l.kind==="calls"?"The source calls the target.":l.kind==="imports"?"The source imports the target module.":l.kind==="uses"?"The source uses this library.":l.kind==="reads/writes"?"The source references this data file.":"The file defines this function."}</p>
+  ${l.detail&&l.detail.length?`<h4>Evidence</h4>${l.detail.map(d=>`<div><code>${esc(d)}</code></div>`).join("")}`:""}
+  ${l.lines&&l.lines.length?`<h4>Source lines</h4><p>${l.lines.join(", ")}</p>`:""}`;
+}
+function legendHtml(){
+  if(mode==="workflow") return `<div><i style="background:#3B82F6"></i>Normal flow</div><div><i style="background:#22C55E"></i>Validation</div><div><i style="background:#EF4444"></i>Risk path (model, scoring, alerts)</div><div><i style="background:#F59E0B"></i>Contains simulated or planned parts</div>`;
+  return Object.keys(GC).filter(k=>nodes.some(n=>n.group===k)||k==="Library").map(k=>`<div><i style="background:${GC[k]}"></i>${k}</div>`).join("")+`<div>&#9679; file / function &nbsp; &#9632; data &nbsp; &#9670; library</div>`;
+}
+function buildFilters(){
+  const el=document.getElementById("filters");
+  if(mode!=="code"){ el.innerHTML=""; document.getElementById("fnBtn").style.display="none"; return; }
+  document.getElementById("fnBtn").style.display="";
+  const groups=[...new Set(DATA.code.nodes.map(n=>n.group))];
+  el.innerHTML=groups.map(k=>`<label class="chip"><input type="checkbox" data-g="${esc(k)}" ${hidden.has(k)?"":"checked"}><i style="background:${GC[k]||GC.Other}"></i>${esc(k)}</label>`).join("");
+  el.querySelectorAll("input").forEach(i=>i.onchange=()=>{ i.checked?hidden.delete(i.dataset.g):hidden.add(i.dataset.g); selected=null; build(); });
+}
+function setMode(m){
+  mode=m; selected=null; selLink=null; query=""; document.getElementById("q").value="";
+  document.getElementById("mWorkflow").classList.toggle("on",m==="workflow"); document.getElementById("mCode").classList.toggle("on",m==="code");
+  buildFilters(); svg.call(zoomB.transform,d3.zoomIdentity); build(); panelDefault();
+}
+document.getElementById("mWorkflow").onclick=()=>setMode("workflow");
+document.getElementById("mCode").onclick=()=>setMode("code");
+document.getElementById("q").oninput=e=>{ query=e.target.value; applyHighlight(); };
+document.getElementById("q").onkeydown=e=>{ if(e.key==="Enter"){ const m=matches(); if(m&&m.size){ selectById([...m][0]); } } };
+document.getElementById("fnBtn").onclick=e=>{ showFn=!showFn; e.target.textContent="All functions: "+(showFn?"on":"off"); selected=null; build(); };
+document.getElementById("zin").onclick=()=>svg.transition().call(zoomB.scaleBy,1.4);
+document.getElementById("zout").onclick=()=>svg.transition().call(zoomB.scaleBy,1/1.4);
+document.getElementById("reset").onclick=()=>{ hidden=new Set(["Library"]); showFn=false; expanded.clear(); posCache={}; document.getElementById("fnBtn").textContent="All functions: off"; setMode(mode); };
+document.getElementById("full").onclick=()=>{ const el=document.getElementById("app");
+  if(!document.fullscreenElement){ (el.requestFullscreen?el.requestFullscreen():Promise.reject()).catch(()=>alert("Fullscreen is blocked in this frame. Press F11 in the browser instead.")); } else document.exitFullscreen(); };
+document.addEventListener("fullscreenchange",()=>setTimeout(build,150));
+window.addEventListener("resize",()=>{ clearTimeout(window._rt); window._rt=setTimeout(build,200); });
+setMode(mode);
+</script></body></html>

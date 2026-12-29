@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*.db
+.pytest_cache/
+data/
+models/*
+!models/fraud_model.joblib
+!models/metrics.json

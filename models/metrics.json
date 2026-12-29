@@ -1,0 +1,11 @@
+{
+  "test_rows": 555719,
+  "test_fraud": 2145,
+  "roc_auc": 0.9676294495317788,
+  "pr_auc": 0.7375852181391251,
+  "threshold_chosen_on_validation": 0.6917417184782783,
+  "precision": 0.7778836987607245,
+  "recall": 0.7608391608391608,
+  "flagged": 2098,
+  "recall_in_top_1pct_of_scores": 0.8904428904428905
+}
