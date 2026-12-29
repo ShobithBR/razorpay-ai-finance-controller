@@ -29,7 +29,7 @@ AI-enabled fraud is hitting Indian payments while returns and chargebacks quietl
 |---|---|
 | A working detector for one class of loss | A fraud-risk scorer (Logistic Regression) with a fraud-spike detector on the live feed. |
 | Measured precision and recall on a held-out test set | Chronological split: trained on earlier payments, tested on later ones. Precision, recall, F1 and PR-AUC are reported. |
-| Honest metrics including false-positive cost | Reported at the review capacity a team can handle. At 10% capacity, 20 of 48 fraud cases are caught, and about 87% of the reviewed payments are legitimate (precision 13.3%). Each of those is a review hour spent on a good customer. |
+| Honest metrics including false-positive cost | Measured on 555,719 held-out payments (2,145 fraud). At a threshold chosen on validation data, precision is 77.8% and recall is 76.1%. The cost of false positives is shown directly: about 466 legitimate payments are flagged, 0.08% of all legitimate payments, so roughly 1 in 5 reviewed payments is a good customer. |
 | Defense only | The system only scores, ranks and explains. It never blocks a payment or acts on an account, and a human makes every decision. |
 | Example direction | Fraud-spike detector. |
 
@@ -310,10 +310,18 @@ The model is trained on earlier payments and tested on later ones (a chronologic
 
 | Measure | Synthetic held-out test set |
 |---|---|
-| Review capacity | 10% |
-| Fraud cases caught | 20 of 48 (about 42%) |
-| Precision in reviewed slice | 13.3% |
-| Random baseline precision | 3.2% |
+| Test payments | 555,719 (2,145 fraud, 0.39%) |
+| ROC-AUC | 0.968 |
+| PR-AUC | 0.738 (no-skill baseline about 0.004) |
+| Decision threshold | 0.692, chosen on validation data |
+| Precision at that threshold | 77.8% |
+| Recall at that threshold | 76.1% (about 1,632 of 2,145 fraud cases) |
+| Payments flagged | 2,098 |
+| False positives | about 466 legitimate payments (0.08% of legitimate payments) |
+| Recall in the top 1% of scores | 89.0% (about 1,910 fraud cases among 5,557 reviewed payments) |
+| Precision in the top 1% of scores | about 34%, against a 0.39% random baseline |
+
+False positives matter because every flagged legitimate payment costs reviewer time and may annoy a good customer. At the chosen threshold about 1 in 5 flagged payments is legitimate. Reviewing only the top 1% of scores catches most fraud, but about two in three reviewed payments there are legitimate.
 
 The full figures are saved in `models/metrics.json` and shown on the Model Performance page.
 
