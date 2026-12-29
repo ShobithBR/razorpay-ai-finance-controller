@@ -415,6 +415,49 @@ py simulate_gateway.py 20 --bad
 
 Open the Gateway Feed page and refresh. For the optional FastAPI receiver: `py -m pip install fastapi uvicorn`, then `py -m uvicorn gateway_api:app --port 8000`.
 
+### Risk API (optional)
+
+`src/api.py` is a FastAPI service that scores one payment with the gradient-boosting model in `models/fraud_model.joblib` and combines the score with simulated bank and account scenarios. The model file must be loaded with the same scikit-learn version that trained it. If loading fails, retrain with `py train_model.py`.
+
+```bash
+py -m pip install fastapi uvicorn
+py -m uvicorn src.api:app --port 8001
+```
+
+- `GET /health` returns the model threshold, the valid `category` values, and the available simulated bank and account scenarios.
+- `POST /assess` takes a payment and returns an assessment with an explanation. Required fields are `transaction_id`, `amt`, `trans_date_trans_time`, `dob`, `lat`, `long`, `merch_lat`, `merch_long`, `city_pop` and `category`. `bank_scenario` and `account_scenario` are optional and default to `MATCH` and `CLEAN`.
+- Interactive docs are at `http://127.0.0.1:8001/docs`.
+
+Example: a payment where the simulated bank reports a different amount and the simulated account signal is high risk.
+
+```bash
+curl -s -X POST http://127.0.0.1:8001/assess -H "Content-Type: application/json" -d '{"transaction_id":"T1","amt":249.5,"trans_date_trans_time":"2020-08-01 02:14:00","dob":"1985-04-12","lat":40.7,"long":-74.0,"merch_lat":41.2,"merch_long":-73.5,"city_pop":8000000,"category":"shopping_net","bank_scenario":"AMOUNT_MISMATCH","account_scenario":"HIGH"}'
+```
+
+Abridged response:
+
+```json
+{
+  "assessment": {
+    "transaction_id": "T1",
+    "score": 75.2,
+    "priority": "HIGH",
+    "fraud_probability": 0.0023,
+    "components": {"M": 0.3, "V": 94.0, "A": 80.0},
+    "reason_codes": [
+      ["AMOUNT_MISMATCH", "Merchant reports INR 249.50, provider reports INR 24.95"],
+      ["ACCOUNT_RISK_HIGH", "Provider reports high account risk"]
+    ],
+    "recommended_action": "Manual investigation. Preserve evidence and verify the source records. Any adverse decision needs human approval.",
+    "uses_simulated_inputs": true
+  }
+}
+```
+
+The score combines the model's fraud probability (M, weight 50%), bank verification risk (V, 30%) and account risk (A, 20%). Here the model sees little risk, and the review priority comes from the simulated bank and account signals. The response also includes a plain-text `explanation`.
+
+Bank verification and account signals are simulated scenarios, not live provider connections.
+
 ## Running tests
 
 ```bash
