@@ -61,7 +61,7 @@ What this project explores:
 
 ## Application walkthrough
 
-Each screenshot is followed by what it shows and the files that implement it.
+Each screenshot shows a feature, the files that implement it, and a short explanation of how they work.
 
 ### Access and roles
 
@@ -71,11 +71,15 @@ Each screenshot is followed by what it shows and the files that implement it.
 
 *Implemented in:* `app/app.py` (login page), `auth.py` (password hashing, lockout)
 
+*How it works:* `auth.py` stores each user with a PBKDF2-SHA256 hash, never the password itself. On sign-in, `app/app.py` passes the entered password to `auth.py`, which hashes and compares it. After 5 failures it refuses further attempts for 5 minutes. A success puts the user and role into the Streamlit session.
+
 **Create account.** Self-service sign-up. New accounts always receive the read-only viewer role.
 
 ![Create account](docs/images/screenshots/create-account.png)
 
 *Implemented in:* `app/app.py` (sign-up tab), `auth.py` (user creation, roles)
+
+*How it works:* The sign-up tab in `app/app.py` collects a username and password and calls `auth.py` to create the user. The role is fixed to viewer in code, so a sign-up cannot grant itself analyst or admin access. Only an admin can raise a role.
 
 **Overview, admin.** Admin view of the dashboard, with the full sidebar and management pages.
 
@@ -83,11 +87,15 @@ Each screenshot is followed by what it shows and the files that implement it.
 
 *Implemented in:* `app/app.py` (pages), `auth.py` (role checks)
 
+*How it works:* `app/app.py` reads the signed-in user's role from the session and builds the sidebar from it. Admins see every page, including settings and user management. `auth.py` supplies the role the page checks.
+
 **Overview, viewer.** Viewer view of the same dashboard. It is read-only, with no case actions.
 
 ![Overview, viewer](docs/images/screenshots/overview-viewer.png)
 
 *Implemented in:* `app/app.py`, `auth.py` (role checks)
+
+*How it works:* The same pages render with write actions hidden. `app/app.py` checks the role before showing buttons that open or update cases, so a viewer can read results but not change them.
 
 ### Monitoring and risk scoring
 
@@ -97,17 +105,23 @@ Each screenshot is followed by what it shows and the files that implement it.
 
 *Implemented in:* `app/app.py` (page), `app/engine.py` (scoring, ranking), `policy.py` (review-capacity bands)
 
+*How it works:* `app/engine.py` loads `transactions.csv`, validates it, and has the trained model score every payment from 0 to 100. The payments are sorted from highest to lowest. `policy.py` applies the review capacity to that ranking to label each row High, Medium or Low, and `app/app.py` displays and filters the result.
+
 **AI risk analysis.** One payment's score, band and the factors that raised or lowered it.
 
 ![AI risk analysis](docs/images/screenshots/risk-analysis.png)
 
 *Implemented in:* `app/engine.py` (model scoring, explanation), `app/app.py` (page)
 
+*How it works:* For the selected payment, `app/engine.py` works out which input factors pushed the score up or down and returns them with the score. `app/app.py` shows them next to the band, so a reviewer can see why the payment ranked where it did.
+
 **Fraud spike detection.** Compares the share of high-risk payments with a rolling baseline and raises an alert on a jump.
 
 ![Fraud spike detection](docs/images/screenshots/spike.png)
 
 *Implemented in:* `app/app.py` (page), `app/engine.py` (scores)
+
+*How it works:* Using the scores from `app/engine.py`, the page works out the share of High-risk payments in each recent window. It compares that share with a rolling baseline and raises an alert when the share rises well above it. An alert flags an unusual pattern. It does not prove an attack.
 
 ### Live data
 
@@ -117,11 +131,15 @@ Each screenshot is followed by what it shows and the files that implement it.
 
 *Implemented in:* `simulate_gateway.py` (event sender), `ingest.py` (signature, timestamp and duplicate checks), `gateway_api.py` (optional FastAPI receiver), `app/app.py` (page)
 
+*How it works:* `simulate_gateway.py` builds synthetic payment events and signs each with HMAC-SHA256 using the `MS_WEBHOOK_SECRET` secret. `ingest.py` receives them and rejects any event with a bad signature, an old timestamp or a repeated id. Accepted events are scored and stored, and `app/app.py` lists them on the page. `gateway_api.py` offers the same receiver through FastAPI.
+
 **Live stream demo.** Synthetic events scored in real time inside the app.
 
 ![Live stream demo](docs/images/screenshots/live-stream.png)
 
 *Implemented in:* `app/app.py` (page), `app/engine.py` (scoring)
+
+*How it works:* The page keeps generating synthetic payments and passes each one to the scorer in `app/engine.py`. The score and band appear as soon as they are computed, which shows the model working on a stream.
 
 ### Model quality
 
@@ -131,11 +149,15 @@ Each screenshot is followed by what it shows and the files that implement it.
 
 *Implemented in:* `train_model.py` (training, evaluation), `models/metrics.json` (saved results), `app/app.py` (page)
 
+*How it works:* `train_model.py` trains Logistic Regression and a Random Forest on earlier payments and tests them on later ones. It writes the metrics to `models/metrics.json` and saves the model. The page reads that file and shows how many risky cases fall in the top slice the team can review, against a random baseline.
+
 **Model validation and trust.** The chronological split, the limits of synthetic data, and what the score does and does not mean.
 
 ![Model validation and trust](docs/images/screenshots/model-validation.png)
 
 *Implemented in:* `app/engine.py` (evaluation), `app/app.py` (page)
+
+*How it works:* The page uses the evaluation in `app/engine.py` to show that the test data comes after the training data. It states that the data is synthetic and that a score ranks payments for review. It is not a calibrated probability of fraud.
 
 ### Reports and settings
 
@@ -145,11 +167,15 @@ Each screenshot is followed by what it shows and the files that implement it.
 
 *Implemented in:* `app/app.py` (page)
 
+*How it works:* The page builds tables from the current scored data and offers them as downloads, so results can be shared outside the app.
+
 **Settings.** Review capacity and other controls, available by role.
 
 ![Settings](docs/images/screenshots/settings.png)
 
 *Implemented in:* `app/app.py` (page), `policy.py` (band rules)
+
+*How it works:* The page lets an authorised user change the review capacity. `policy.py` turns that number into the cut-offs for High, Medium and Low, so the same scores get new bands.
 
 ### Architecture explorer
 
@@ -159,17 +185,23 @@ Each screenshot is followed by what it shows and the files that implement it.
 
 *Implemented in:* `app/about_architecture.py`, `app/arch/`
 
+*How it works:* `app/about_architecture.py` renders the page and loads the views built in `app/arch/`. The graphs come from the repository itself, so they follow the code as it changes.
+
 **System workflow.** The seven processing stages as an interactive graph.
 
 ![System workflow](docs/images/screenshots/workflow-page.png)
 
 *Implemented in:* `app/arch/` (workflow definition, graph viewer)
 
+*How it works:* `app/arch/` holds the definition of the seven stages and a viewer that draws them as connected nodes. Selecting a node shows what happens at that stage.
+
 **Code architecture.** File and import graph built by scanning the repository's own Python files.
 
 ![Code architecture](docs/images/screenshots/code-architecture-page.png)
 
 *Implemented in:* `app/arch/` (repository scanner, graph viewer)
+
+*How it works:* The scanner in `app/arch/` reads the project's `.py` files, finds which files import which, and groups them by role. The viewer draws files as nodes and imports as arrows.
 
 ## System architecture
 
