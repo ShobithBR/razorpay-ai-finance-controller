@@ -141,7 +141,7 @@ Each screenshot shows a page of the app, the files that implement it, and a shor
 
 *Implemented in:* `simulate_gateway.py` (event sender), `ingest.py` (signature, timestamp and duplicate checks), `gateway_api.py` (optional FastAPI receiver), `app/app.py` (page)
 
-*How it works:* `simulate_gateway.py` builds synthetic payment events and signs each with HMAC-SHA256 using the `MS_WEBHOOK_SECRET` secret. `ingest.py` receives them and rejects any event with a bad signature, an old timestamp or a repeated id. Accepted events are scored and stored, and `app/app.py` lists them on the page. `gateway_api.py` offers the same receiver through FastAPI.
+*How it works:* `simulate_gateway.py` builds synthetic payment events and signs each with HMAC-SHA256 using the `MS_WEBHOOK_SECRET` secret. `ingest.py` receives them and rejects any event with a bad signature, an old timestamp or a repeated id. Accepted events are scored and stored in SQLite. An event is flagged ALERT when its score reaches the review cutoff of the held-out data at 10% capacity. Then `app/app.py` lists them on the page. `gateway_api.py` offers the same receiver through FastAPI.
 
 **Live stream demo.** Synthetic events scored in real time inside the app.
 
@@ -159,7 +159,7 @@ Each screenshot shows a page of the app, the files that implement it, and a shor
 
 **Implemented in:** `app/engine.py` (training, evaluation), `app/app.py` (page)
 
-*How it works:* `train_model.py` trains Logistic Regression and a Random Forest on earlier payments and tests them on later ones. It writes the metrics to `models/metrics.json` and saves the model. The page reads that file and shows how many risky cases fall in the top slice the team can review, against a random baseline.
+*How it works:* `app/engine.py` trains Logistic Regression and a Random Forest on the earliest 70% of the demo payments and tests them on the latest 30%. The page shows how many risky cases fall in the top slice the team can review, against a random baseline. The offline gradient-boosting results are in the Model evaluation section.
 
 **Model validation and trust.** The chronological split, the limits of synthetic data, and what the score does and does not mean.
 

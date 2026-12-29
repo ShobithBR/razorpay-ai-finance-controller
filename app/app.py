@@ -190,23 +190,23 @@ if page == "Overview":
     g1, g2, g3 = st.columns(3)
     with g1:
         st.subheader("Risk ranking bands")
-        st.altair_chart(band_chart(d), use_container_width=True)
+        st.altair_chart(band_chart(d), width='stretch')
     with g2:
         st.subheader("Volume and flagged by day")
         t = d.groupby("day").agg(Transactions=("band", "size"), Flagged=("band", lambda s: (s == "High").sum())).reset_index().melt("day", var_name="series", value_name="count")
         st.altair_chart(alt.Chart(t).mark_line(point=True).encode(
             x=alt.X("day:T", title="Date"), y=alt.Y("count:Q", title="Count"),
             color=alt.Color("series:N", legend=alt.Legend(orient="bottom"), scale=alt.Scale(range=[BLUE, RED])),
-            tooltip=["day:T", "series:N", "count:Q"]), use_container_width=True)
+            tooltip=["day:T", "series:N", "count:Q"]), width='stretch')
     with g3:
         st.subheader("Flagged amount by method")
         pm = q.groupby("payment_method")["amount"].sum().reset_index()
         st.altair_chart(alt.Chart(pm).mark_bar(color=RED).encode(
             x=alt.X("payment_method:N", title=None), y=alt.Y("amount:Q", title="Rs"),
-            tooltip=["payment_method:N", "amount:Q"]), use_container_width=True)
+            tooltip=["payment_method:N", "amount:Q"]), width='stretch')
     st.subheader("Highest-risk transactions")
     st.dataframe(q[["transaction_id", "customer_id", "amount", "payment_method", "risk_score", "band"]].head(10),
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, width='stretch')
 
 # ---------------------------------------------------------------- Monitoring
 elif page == "Transaction Monitoring":
@@ -223,7 +223,7 @@ elif page == "Transaction Monitoring":
     show = ["transaction_id", "customer_id", "amount", "payment_method", "transaction_time", "risk_score", "band",
             "transactions_last_hour", "failed_attempts", "new_device", "location_change"]
     st.caption(f"{len(v):,} transactions shown. " + RANK_NOTE)
-    st.dataframe(v[show], hide_index=True, use_container_width=True)
+    st.dataframe(v[show], hide_index=True, width='stretch')
     st.download_button("Download shown transactions", v[show].to_csv(index=False), "transactions_scored.csv", "text/csv")
 
 # ---------------------------------------------------------------- AI Risk Analysis
@@ -259,7 +259,7 @@ elif page == "AI Risk Analysis":
         x=alt.X("points:Q", title="Score points added (+) or removed (-)"),
         y=alt.Y("factor:N", sort="-x", title=None),
         color=alt.condition(alt.datum.points > 0, alt.value(RED), alt.value(GREEN)),
-        tooltip=["factor:N", "points:Q"]), use_container_width=True)
+        tooltip=["factor:N", "points:Q"]), width='stretch')
     st.info("Recommended action for this relative band: " + ACTION[row["band"]])
     if CAN_WRITE:
         if st.button("Open investigation case"):
@@ -289,11 +289,11 @@ elif page == "Investigation Center":
             m3.metric("Closed", int((~cs["status"].isin(["Open", "Under Review"])).sum()))
             flt = st.multiselect("Status filter", store.STATUSES, default=store.STATUSES)
             st.dataframe(cs[cs["status"].isin(flt)][["case_id", "transaction_id", "customer_id", "amount", "risk_score", "status", "reviewer", "reasons", "created_at"]],
-                         hide_index=True, use_container_width=True)
+                         hide_index=True, width='stretch')
             cid = st.selectbox("Case ID", cs["case_id"].tolist())
             cur = cs[cs["case_id"] == cid].iloc[0]
             st.write(f"Transaction {cur['transaction_id']}, Rs {cur['amount']:,.2f}, score {cur['risk_score']}. Reasons: {cur['reasons'] or 'n/a'}")
-            st.dataframe(store.notes(cid), hide_index=True, use_container_width=True)
+            st.dataframe(store.notes(cid), hide_index=True, width='stretch')
             if CAN_WRITE:
                 ns = st.selectbox("Set status (a human decision)", store.STATUSES, index=store.STATUSES.index(cur["status"]))
                 if st.button("Save status"):
@@ -369,8 +369,8 @@ elif page == "Fraud Spike Detection":
     st.altair_chart(alt.Chart(long).mark_line(point=True).encode(
         x=alt.X("day:T", title="Date"), y=alt.Y("value:Q", title="High-risk share", axis=alt.Axis(format="%")),
         color=alt.Color("series:N", legend=alt.Legend(orient="bottom"), scale=alt.Scale(range=[RED, BLUE])),
-        tooltip=["day:T", "series:N", "value:Q"]), use_container_width=True)
-    st.dataframe(t.round(3), hide_index=True, use_container_width=True)
+        tooltip=["day:T", "series:N", "value:Q"]), width='stretch')
+    st.dataframe(t.round(3), hide_index=True, width='stretch')
 
 # ---------------------------------------------------------------- Gateway Feed
 elif page == "Gateway Feed":
@@ -396,7 +396,7 @@ elif page == "Gateway Feed":
         only = st.checkbox("Alerts only")
         v = ev[ev["alert"] == 1] if only else ev
         st.dataframe(v[["received_at", "event_id", "transaction_id", "customer_id", "amount", "payment_method", "risk_score", "status"]],
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width='stretch')
         st.caption("ALERT means the score is at or above the review cutoff of the held-out data at 10% capacity. Events carry no fraud labels.")
         if CAN_WRITE and (ev["alert"] == 1).any():
             if st.button("Open cases for gateway alerts"):
@@ -445,7 +445,7 @@ elif page == "Live Stream Demo":
             c[3].metric("Scoring time / event", f"{sum(ss['stream_lat']) / len(ss['stream_lat']):.2f} ms" if ss["stream_lat"] else "-")
         if len(s):
             slot_t.dataframe(s.tail(20).iloc[::-1][["transaction_id", "transaction_time", "customer_id", "amount", "payment_method", "risk_score", "status"]],
-                             hide_index=True, use_container_width=True)
+                             hide_index=True, width='stretch')
     if one:
         push()
     if many:
@@ -465,7 +465,7 @@ elif page == "Live Stream Demo":
 elif page == "Model Performance":
     st.caption("All results below use the held-out synthetic test set, whatever data source is selected.")
     st.subheader("1. Model selection (cross-validation inside the training period)")
-    st.dataframe(B["validation"].round(3), use_container_width=True)
+    st.dataframe(B["validation"].round(3), width='stretch')
     st.write(f"Deployed model: **{B['name']}**. {B['note']} Selection used expanding-window folds over the training period "
              f"({B['fraud_in_train']} fraud cases in training); the test set was not used. Few fraud cases make any choice noisy: "
              "regenerate more data with 'py gen_data.py 20000' for steadier estimates.")
@@ -474,13 +474,13 @@ elif page == "Model Performance":
     r, ntr, nte, nfr = cached_eval(thr)
     st.caption(f"Chronological split: trained on the earlier {ntr:,} transactions, tested once on the later {nte:,} ({nfr} fraud). "
                "Both models are shown for transparency; selection was made without using this test set.")
-    st.dataframe(r.round(3), use_container_width=True)
+    st.dataframe(r.round(3), width='stretch')
     pc, base_rate = cached_pr()
     if len(pc):
         st.altair_chart(alt.Chart(pc).mark_line().encode(
             x=alt.X("recall:Q"), y=alt.Y("precision:Q"),
             color=alt.Color("model:N", legend=alt.Legend(orient="bottom")), tooltip=["model:N", "recall:Q", "precision:Q"]),
-            use_container_width=True)
+            width='stretch')
         st.caption(f"A random guess sits at precision {base_rate:.3f}.")
     st.subheader(f"3. Merchant policy at review capacity ({cap}% of payments)")
     te = base_scored()
@@ -518,7 +518,7 @@ elif page == "Reports":
     summary["estimated_review_cost_rs"] = ss["review_cost"] * k
     st.subheader("Merchant risk summary")
     st.dataframe(pd.DataFrame({"item": list(summary.keys()), "value": [str(v) for v in summary.values()]}),
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, width='stretch')
     st.download_button("Download summary (JSON)", json.dumps(summary, indent=2), "risk_summary.json", "application/json")
     st.download_button("Download flagged transactions (CSV)", q.to_csv(index=False), "flagged_transactions.csv", "text/csv")
     if len(cs):
@@ -545,7 +545,7 @@ else:
                "Settings last for this browser session.")
     if IS_ADMIN:
         st.subheader("Users")
-        st.dataframe(auth.list_users(), hide_index=True, use_container_width=True)
+        st.dataframe(auth.list_users(), hide_index=True, width='stretch')
         nu = st.text_input("New username")
         npw = st.text_input("Temporary password (8+ characters)", type="password")
         nr = st.selectbox("Role", auth.ROLES, index=1)
@@ -556,4 +556,4 @@ else:
                 st.error(str(e))
         st.subheader("Audit log")
         al = store.audit_log()
-        st.dataframe(al if len(al) else pd.DataFrame({"info": ["No actions recorded yet."]}), hide_index=True, use_container_width=True)
+        st.dataframe(al if len(al) else pd.DataFrame({"info": ["No actions recorded yet."]}), hide_index=True, width='stretch')
