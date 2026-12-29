@@ -14,7 +14,7 @@ Razorpay AI Buildathon, Track 02 submission. Built in Python with pandas, scikit
 
 ## Table of contents
 
-[Overview](#overview) · [Key features](#key-features) · [Demo video](#demo-video) · [Application screenshots](#application-screenshots) · [System architecture](#system-architecture) · [Transaction workflow](#transaction-workflow) · [Internal architecture](#internal-architecture) · [Risk scoring methodology](#risk-scoring-methodology) · [Explainability](#explainability) · [Investigation workflow](#investigation-workflow) · [Gateway ingestion](#gateway-ingestion) · [Fraud spike detection](#fraud-spike-detection) · [Model evaluation](#model-evaluation) · [Installation](#installation) · [Running the application](#running-the-application) · [Running tests](#running-tests) · [Sample dataset](#sample-dataset) · [Security considerations](#security-considerations) · [Limitations](#limitations) · [Future improvements](#future-improvements) · [Project structure](#project-structure)
+[Overview](#overview) · [Key features](#key-features) · [Demo video](#demo-video) · [Application walkthrough](#application-walkthrough) · [System architecture](#system-architecture) · [Transaction workflow](#transaction-workflow) · [Internal architecture](#internal-architecture) · [Risk scoring methodology](#risk-scoring-methodology) · [Explainability](#explainability) · [Investigation workflow](#investigation-workflow) · [Gateway ingestion](#gateway-ingestion) · [Fraud spike detection](#fraud-spike-detection) · [Model evaluation](#model-evaluation) · [Installation](#installation) · [Running the application](#running-the-application) · [Running tests](#running-tests) · [Sample dataset](#sample-dataset) · [Security considerations](#security-considerations) · [Limitations](#limitations) · [Future improvements](#future-improvements) · [Project structure](#project-structure)
 
 ## Overview
 
@@ -59,18 +59,117 @@ What this project explores:
 
 [![Watch the demo](docs/images/video-thumbnail.png)](VIDEO_LINK_HERE)
 
-## Application screenshots
+## Application walkthrough
 
-| | |
-|---|---|
-| **Login**<br>![Login](docs/images/screenshots/login.png) | **Create account**<br>![Create account](docs/images/screenshots/create-account.png) |
-| **Overview (admin)**<br>![Overview (admin)](docs/images/screenshots/overview-admin.png) | **Overview (viewer)**<br>![Overview (viewer)](docs/images/screenshots/overview-viewer.png) |
-| **Transaction monitoring**<br>![Transaction monitoring](docs/images/screenshots/monitoring.png) | **AI risk analysis**<br>![AI risk analysis](docs/images/screenshots/risk-analysis.png) |
-| **Fraud spike detection**<br>![Fraud spike detection](docs/images/screenshots/spike.png) | **Gateway feed**<br>![Gateway feed](docs/images/screenshots/gateway.png) |
-| **Live stream demo**<br>![Live stream demo](docs/images/screenshots/live-stream.png) | **Model performance**<br>![Model performance](docs/images/screenshots/model-performance.png) |
-| **Model validation and trust**<br>![Model validation and trust](docs/images/screenshots/model-validation.png) | **Reports**<br>![Reports](docs/images/screenshots/reports.png) |
-| **Settings**<br>![Settings](docs/images/screenshots/settings.png) | **About & Architecture**<br>![About & Architecture](docs/images/screenshots/about.png) |
-| **Code architecture page**<br>![Code architecture page](docs/images/screenshots/code-architecture-page.png) | **System workflow page**<br>![System workflow page](docs/images/screenshots/workflow-page.png) |
+Each screenshot is followed by what it shows and the files that implement it.
+
+### Access and roles
+
+**Login.** Sign-in tab. Accounts lock for 5 minutes after 5 failed attempts.
+
+![Login](docs/images/screenshots/login.png)
+
+*Implemented in:* `app/app.py` (login page), `auth.py` (password hashing, lockout)
+
+**Create account.** Self-service sign-up. New accounts always receive the read-only viewer role.
+
+![Create account](docs/images/screenshots/create-account.png)
+
+*Implemented in:* `app/app.py` (sign-up tab), `auth.py` (user creation, roles)
+
+**Overview, admin.** Admin view of the dashboard, with the full sidebar and management pages.
+
+![Overview, admin](docs/images/screenshots/overview-admin.png)
+
+*Implemented in:* `app/app.py` (pages), `auth.py` (role checks)
+
+**Overview, viewer.** Viewer view of the same dashboard. It is read-only, with no case actions.
+
+![Overview, viewer](docs/images/screenshots/overview-viewer.png)
+
+*Implemented in:* `app/app.py`, `auth.py` (role checks)
+
+### Monitoring and risk scoring
+
+**Transaction monitoring.** Every payment with its risk score, ranked, and filtered by risk band.
+
+![Transaction monitoring](docs/images/screenshots/monitoring.png)
+
+*Implemented in:* `app/app.py` (page), `app/engine.py` (scoring, ranking), `policy.py` (review-capacity bands)
+
+**AI risk analysis.** One payment's score, band and the factors that raised or lowered it.
+
+![AI risk analysis](docs/images/screenshots/risk-analysis.png)
+
+*Implemented in:* `app/engine.py` (model scoring, explanation), `app/app.py` (page)
+
+**Fraud spike detection.** Compares the share of high-risk payments with a rolling baseline and raises an alert on a jump.
+
+![Fraud spike detection](docs/images/screenshots/spike.png)
+
+*Implemented in:* `app/app.py` (page), `app/engine.py` (scores)
+
+### Live data
+
+**Gateway feed.** Signed events from the simulated gateway, with rejected events shown separately.
+
+![Gateway feed](docs/images/screenshots/gateway.png)
+
+*Implemented in:* `simulate_gateway.py` (event sender), `ingest.py` (signature, timestamp and duplicate checks), `gateway_api.py` (optional FastAPI receiver), `app/app.py` (page)
+
+**Live stream demo.** Synthetic events scored in real time inside the app.
+
+![Live stream demo](docs/images/screenshots/live-stream.png)
+
+*Implemented in:* `app/app.py` (page), `app/engine.py` (scoring)
+
+### Model quality
+
+**Model performance.** Precision, recall, review-capacity results and the comparison with a random baseline.
+
+![Model performance](docs/images/screenshots/model-performance.png)
+
+*Implemented in:* `train_model.py` (training, evaluation), `models/metrics.json` (saved results), `app/app.py` (page)
+
+**Model validation and trust.** The chronological split, the limits of synthetic data, and what the score does and does not mean.
+
+![Model validation and trust](docs/images/screenshots/model-validation.png)
+
+*Implemented in:* `app/engine.py` (evaluation), `app/app.py` (page)
+
+### Reports and settings
+
+**Reports.** Downloadable summaries of scored payments and results.
+
+![Reports](docs/images/screenshots/reports.png)
+
+*Implemented in:* `app/app.py` (page)
+
+**Settings.** Review capacity and other controls, available by role.
+
+![Settings](docs/images/screenshots/settings.png)
+
+*Implemented in:* `app/app.py` (page), `policy.py` (band rules)
+
+### Architecture explorer
+
+**About & Architecture.** Entry point to the interactive architecture views.
+
+![About & Architecture](docs/images/screenshots/about.png)
+
+*Implemented in:* `app/about_architecture.py`, `app/arch/`
+
+**System workflow.** The seven processing stages as an interactive graph.
+
+![System workflow](docs/images/screenshots/workflow-page.png)
+
+*Implemented in:* `app/arch/` (workflow definition, graph viewer)
+
+**Code architecture.** File and import graph built by scanning the repository's own Python files.
+
+![Code architecture](docs/images/screenshots/code-architecture-page.png)
+
+*Implemented in:* `app/arch/` (repository scanner, graph viewer)
 
 ## System architecture
 
