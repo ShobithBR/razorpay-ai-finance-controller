@@ -9,3 +9,6 @@ data/
 models/*
 !models/fraud_model.joblib
 !models/metrics.json
+__pycache__/
+*.pyc
+*.bak

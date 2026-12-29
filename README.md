@@ -29,7 +29,7 @@ AI-enabled fraud is hitting Indian payments while returns and chargebacks quietl
 |---|---|
 | A working detector for one class of loss | A fraud-risk scorer (Logistic Regression) with a fraud-spike detector on the live feed. |
 | Measured precision and recall on a held-out test set | Chronological split: trained on earlier payments, tested on later ones. Precision, recall, F1 and PR-AUC are reported. |
-| Honest metrics including false-positive cost | Chronological held-out tests on two simulated datasets. On the 5,000-payment demo set at 10% review capacity, 20 of 48 fraud cases are caught, with 130 false positives (Rs 308,164 of genuine value flagged). On the larger offline test (555,719 payments, 2,145 fraud), precision is 77.8% and recall is 76.1%, with about 466 legitimate payments flagged, roughly 1 in 5 of those reviewed. |
+| Honest metrics including false-positive cost | Chronological held-out tests on two simulated datasets. On the 5,000-payment demo set at 10% review capacity, 20 of 48 fraud cases are caught, with 130 false positives (Rs 308,164 of genuine value flagged). On the larger offline test (555,719 payments, 2,145 fraud), precision is 77.8% and recall is 71.4%, with about 436 legitimate payments flagged, roughly 1 in 5 of those reviewed. |
 | Defense only | The system only scores, ranks and explains. It never blocks a payment or acts on an account, and a human makes every decision. |
 | Example direction | Fraud-spike detector. |
 
@@ -333,13 +333,13 @@ The Model Performance page evaluates on `transactions.csv`. The first 3,500 paym
 | Measure | Result |
 |---|---|
 | Test payments | 555,719 (2,145 fraud, 0.39%) |
-| ROC-AUC | 0.968 |
-| PR-AUC | 0.738 (no-skill baseline about 0.004) |
-| Decision threshold | 0.692, chosen on validation data |
-| Precision / recall at that threshold | 77.8% / 76.1% |
-| Payments flagged | 2,098 |
-| False positives | about 466 legitimate payments (0.08% of legitimate payments) |
-| Recall in the top 1% of scores | 89.0% |
+| ROC-AUC | 0.920 |
+| PR-AUC | 0.694 (no-skill baseline about 0.004) |
+| Decision threshold | 0.375, chosen on validation data |
+| Precision / recall at that threshold | 77.8% / 71.4% |
+| Payments flagged | 1,968 |
+| False positives | about 436 legitimate payments (0.08% of legitimate payments) |
+| Recall in the top 1% of scores | 81.7% |
 
 To reproduce it, download the two CSV files from the dataset's Kaggle page (check the licence there), put them in a `data/` folder in the project root, and run `py train_model.py`. The `data/` folder is not committed because the files are about 500 MB.
 

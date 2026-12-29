@@ -47,16 +47,31 @@ if "user" not in ss:
                 except ValueError as e:
                     st.error(str(e))
     else:
-        st.subheader("Sign in")
-        u = st.text_input("Username")
-        p = st.text_input("Password", type="password")
-        if st.button("Sign in"):
-            user, msg = auth.authenticate(u, p)
-            if user:
-                ss["user"] = user
-                st.rerun()
-            else:
-                st.error(msg)
+        tab_in, tab_up = st.tabs(["Sign in", "Create account"])
+        with tab_in:
+            u = st.text_input("Username", key="si_user")
+            p = st.text_input("Password", type="password", key="si_pass")
+            if st.button("Sign in"):
+                user, msg = auth.authenticate(u, p)
+                if user:
+                    ss["user"] = user
+                    st.rerun()
+                else:
+                    st.error(msg)
+        with tab_up:
+            st.caption("New accounts get read-only Viewer access. An administrator can change the role later.")
+            nu = st.text_input("Choose a username", key="su_user")
+            np1 = st.text_input("Password (8+ characters)", type="password", key="su_p1")
+            np2 = st.text_input("Repeat password", type="password", key="su_p2")
+            if st.button("Create account"):
+                if np1 != np2:
+                    st.error("Passwords do not match.")
+                else:
+                    try:
+                        auth.create_user(nu, np1, "viewer", actor="self_signup")
+                        st.success("Account created. Open the Sign in tab to log in.")
+                    except ValueError as e:
+                        st.error(str(e))
     st.stop()
 
 USER, ROLE = ss["user"]["username"], ss["user"]["role"]
